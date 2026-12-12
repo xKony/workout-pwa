@@ -1,0 +1,24 @@
+@import 'tailwindcss';
+
+:root {
+	color-scheme: dark;
+}
+
+html,
+body {
+	background-color: #000000;
+	color: #f4f4f5;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.safe-top {
+	padding-top: max(env(safe-area-inset-top), 0.75rem);
+}
+
+.safe-bottom {
+	padding-bottom: max(env(safe-area-inset-bottom), 1rem);
+}
+
+.tabular-nums {
+	font-variant-numeric: tabular-nums;
+}

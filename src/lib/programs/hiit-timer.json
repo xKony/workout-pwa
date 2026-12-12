@@ -1,0 +1,45 @@
+{
+	"id": "hiit-timer",
+	"slug": "hiit-timer",
+	"name": "Custom HIIT / Tabata Timer",
+	"shortName": "HIIT / Tabata Timer",
+	"badge": "Daily Utility",
+	"tagline": "Zero-bloat Tabata, EMOM, and custom HIIT interval timer with WebAudio cues and Screen Wake Lock.",
+	"description": "Configure your exact work interval, recovery interval, and rounds—then press Start. Your custom preset persists offline in IndexedDB for instant daily use.",
+	"mode": "interval",
+	"customizable": true,
+	"timing": {
+		"countdownSec": 5,
+		"workSec": 20,
+		"restBetweenExercisesSec": 10,
+		"restBetweenSetsSec": 10
+	},
+	"exercises": [
+		{
+			"id": "hiit-work",
+			"name": "High-Intensity Interval",
+			"cue": "Push hard at sustained effort until the rest tone sounds.",
+			"svg": "high-knees"
+		}
+	],
+	"schedule": [
+		{ "day": 1, "sets": 8, "reps": 1 },
+		{ "day": 2, "sets": 8, "reps": 1 },
+		{ "day": 3, "sets": 8, "reps": 1 },
+		{ "day": 4, "sets": 8, "reps": 1 },
+		{ "day": 5, "sets": 8, "reps": 1 },
+		{ "day": 6, "sets": 8, "reps": 1 },
+		{ "day": 7, "sets": 8, "reps": 1 }
+	],
+	"seo": {
+		"title": "Free Offline HIIT, Tabata & EMOM Interval Timer PWA",
+		"description": "Battery-friendly HIIT and Tabata timer with OLED dark mode, synthesized audio cues, Screen Wake Lock, and zero ads during intervals.",
+		"keywords": ["tabata timer", "hiit timer offline", "emom timer", "workout interval timer"]
+	},
+	"faq": [
+		{
+			"q": "What is standard Tabata timing?",
+			"a": "Standard Tabata is 20 seconds of all-out work followed by 10 seconds of rest for 8 rounds (4 minutes total)."
+		}
+	]
+}

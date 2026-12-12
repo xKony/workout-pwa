@@ -1,0 +1,57 @@
+{
+	"id": "7-minute-workout",
+	"slug": "7-minute-workout",
+	"name": "The Scientific 7-Minute Workout",
+	"shortName": "7-Minute Workout",
+	"badge": "Classic HICT",
+	"tagline": "12 full-body bodyweight exercises performed for 30 seconds each with 10 seconds of transition rest.",
+	"description": "Based on the ACSM High-Intensity Circuit Training protocol: 12 sequential exercises alternating upper body, lower body, and core using only a chair, a wall, and your bodyweight.",
+	"mode": "interval",
+	"timing": {
+		"countdownSec": 5,
+		"workSec": 30,
+		"restBetweenExercisesSec": 10,
+		"restBetweenSetsSec": 60
+	},
+	"exercises": [
+		{ "id": "7m-1", "name": "Jumping Jacks", "cue": "Land softly on the balls of your feet with full overhead arm reach.", "svg": "jumping-jacks" },
+		{ "id": "7m-2", "name": "Wall Sit", "cue": "Slide your back flat against the wall until thighs are parallel to the floor.", "svg": "wall-sit" },
+		{ "id": "7m-3", "name": "Push-ups", "cue": "Straight body line from heels to shoulders; lower chest smoothly and press.", "svg": "pushup" },
+		{ "id": "7m-4", "name": "Abdominal Crunch", "cue": "Curl shoulder blades off the mat using your abs, not neck momentum.", "svg": "crunch" },
+		{ "id": "7m-5", "name": "Step-up onto Chair", "cue": "Drive through the front heel to stand tall, alternating lead legs.", "svg": "step-up" },
+		{ "id": "7m-6", "name": "Bodyweight Squat", "cue": "Hips back and down, chest proud, knees tracking over toes.", "svg": "squat" },
+		{ "id": "7m-7", "name": "Tricep Dip on Chair", "cue": "Keep hips close to the bench edge and elbows pointing straight back.", "svg": "tricep-dip" },
+		{ "id": "7m-8", "name": "Forearm Plank", "cue": "Elbows under shoulders, glutes squeezed, brace core to prevent hip sag.", "svg": "plank" },
+		{ "id": "7m-9", "name": "High Knees Running", "cue": "Drive knees up to hip height with quick, light foot strikes.", "svg": "high-knees" },
+		{ "id": "7m-10", "name": "Alternating Lunge", "cue": "Step forward into two 90° angles, keeping torso tall.", "svg": "lunge" },
+		{ "id": "7m-11", "name": "Push-up & Rotation", "cue": "Complete a crisp push-up, then rotate one arm straight toward the ceiling.", "svg": "pushup" },
+		{ "id": "7m-12", "name": "Side Plank", "cue": "Stack shoulders and hips in a straight diagonal line. Switch halfway.", "svg": "side-plank" }
+	],
+	"schedule": [
+		{ "day": 1, "sets": 1, "reps": 12 },
+		{ "day": 2, "sets": 1, "reps": 12 },
+		{ "day": 3, "sets": 1, "reps": 12 },
+		{ "day": 4, "sets": 1, "reps": 12 },
+		{ "day": 5, "sets": 1, "reps": 12 },
+		{ "day": 6, "sets": 1, "reps": 12 },
+		{ "day": 7, "sets": 1, "reps": 12 },
+		{ "day": 8, "sets": 2, "reps": 12 },
+		{ "day": 9, "sets": 2, "reps": 12 },
+		{ "day": 10, "sets": 2, "reps": 12 },
+		{ "day": 11, "sets": 2, "reps": 12 },
+		{ "day": 12, "sets": 2, "reps": 12 },
+		{ "day": 13, "sets": 2, "reps": 12 },
+		{ "day": 14, "sets": 2, "reps": 12 }
+	],
+	"seo": {
+		"title": "Scientific 7-Minute Workout — Free Offline Timer & Audio Guide",
+		"description": "Start the classic 12-exercise Scientific 7-Minute Workout in one tap. 30s work / 10s rest with audio cues, Screen Wake Lock, and zero subscriptions.",
+		"keywords": ["7 minute workout", "scientific 7 minute workout", "HICT timer", "free bodyweight workout"]
+	},
+	"faq": [
+		{
+			"q": "Can I repeat the circuit for a 14-minute session?",
+			"a": "Yes—Days 8–14 automatically run 2 full circuits with a 60-second recovery between rounds."
+		}
+	]
+}

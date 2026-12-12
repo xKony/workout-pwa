@@ -1,0 +1,24 @@
+import adapter from '@sveltejs/adapter-static';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+
+/** @type {import('@sveltejs/kit').Config} */
+const config = {
+	preprocess: vitePreprocess(),
+	kit: {
+		adapter: adapter({
+			pages: 'build',
+			assets: 'build',
+			fallback: '404.html',
+			precompress: false,
+			strict: true
+		}),
+		serviceWorker: {
+			register: true
+		},
+		prerender: {
+			entries: ['*', '/a6w', '/7-minute-workout', '/100-pushups', '/hiit-timer']
+		}
+	}
+};
+
+export default config;

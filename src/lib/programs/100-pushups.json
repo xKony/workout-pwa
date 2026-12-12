@@ -1,0 +1,57 @@
+{
+	"id": "100-pushups",
+	"slug": "100-pushups",
+	"name": "100 Pushups Challenge",
+	"shortName": "100 Pushups",
+	"badge": "6-Week Progression",
+	"tagline": "18 progressive push-up workouts over 6 weeks with controlled tempo pacing and timed set rest.",
+	"description": "Build upper-body pushing endurance steadily over 18 structured sessions (3 days per week). Each rep is paced cleanly with a brief controlled bottom pause so form stays crisp as volume climbs.",
+	"mode": "rep-hold",
+	"timing": {
+		"countdownSec": 5,
+		"repUpSec": 1.2,
+		"holdSec": 1,
+		"repDownSec": 1.2,
+		"restBetweenExercisesSec": 45,
+		"restBetweenSetsSec": 60
+	},
+	"exercises": [
+		{
+			"id": "pu-1",
+			"name": "Standard Push-ups",
+			"cue": "Hands slightly wider than shoulders, core braced, full range of motion.",
+			"svg": "pushup"
+		}
+	],
+	"schedule": [
+		{ "day": 1, "sets": 5, "reps": 6 },
+		{ "day": 2, "sets": 5, "reps": 8 },
+		{ "day": 3, "sets": 5, "reps": 10 },
+		{ "day": 4, "sets": 5, "reps": 12 },
+		{ "day": 5, "sets": 5, "reps": 14 },
+		{ "day": 6, "sets": 5, "reps": 15 },
+		{ "day": 7, "sets": 5, "reps": 17 },
+		{ "day": 8, "sets": 5, "reps": 19 },
+		{ "day": 9, "sets": 5, "reps": 21 },
+		{ "day": 10, "sets": 5, "reps": 23 },
+		{ "day": 11, "sets": 5, "reps": 25 },
+		{ "day": 12, "sets": 5, "reps": 28 },
+		{ "day": 13, "sets": 5, "reps": 30 },
+		{ "day": 14, "sets": 5, "reps": 34 },
+		{ "day": 15, "sets": 5, "reps": 38 },
+		{ "day": 16, "sets": 5, "reps": 42 },
+		{ "day": 17, "sets": 4, "reps": 50 },
+		{ "day": 18, "sets": 2, "reps": 60 }
+	],
+	"seo": {
+		"title": "100 Pushups Challenge — Free 6-Week Tracker & Tempo Pacer",
+		"description": "Progressive 18-day 100 Pushups training plan with offline streak tracking, audio rep pacing, and timed set rest.",
+		"keywords": ["100 pushups challenge", "pushup progression", "pushup workout pwa", "bodyweight strength"]
+	},
+	"faq": [
+		{
+			"q": "How many days per week should I train?",
+			"a": "Train 3 non-consecutive days per week (e.g., Mon / Wed / Fri) so your chest, shoulders, and triceps recover between sessions."
+		}
+	]
+}
