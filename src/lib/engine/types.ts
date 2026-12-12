@@ -91,6 +91,7 @@ export interface WorkoutSessionConfig {
 }
 
 export interface EngineSnapshot {
+	phaseId: number;
 	phase: PlayerPhase;
 	previousPhase: ActivePhase | null;
 	day: number;
@@ -102,6 +103,7 @@ export interface EngineSnapshot {
 	totalReps: number;
 	phaseRemainingMs: number;
 	phaseDurationMs: number;
+	displaySeconds: number;
 	elapsedMs: number;
 	completedReps: number;
 	currentExercise: ExerciseDef;
@@ -140,4 +142,7 @@ export interface UserPreferences {
 	hiitWorkSec: number;
 	hiitRestSec: number;
 	hiitRounds: number;
+	onboardingComplete: boolean;
+	preferredPrograms: string[];
+	reminderTime: string;
 }

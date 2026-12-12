@@ -34,6 +34,7 @@ export class WorkoutEngine {
 	private callbacks: EngineCallbacks;
 	private clock: Clock;
 
+	private phaseId = 0;
 	private phase: PlayerPhase = 'IDLE';
 	private previousPhase: ActivePhase | null = null;
 	private setIndex = 1;
@@ -50,6 +51,8 @@ export class WorkoutEngine {
 	private lastNotifiedWholeSec = -1;
 	private timerHandle: ReturnType<typeof setTimeout> | null = null;
 
+	private static readonly BOUNDARY_TOLERANCE_MS = 25;
+
 	constructor(config: WorkoutSessionConfig, callbacks: EngineCallbacks, clock: Clock = defaultClock) {
 		this.config = config;
 		this.callbacks = callbacks;
@@ -64,7 +67,13 @@ export class WorkoutEngine {
 		const currentExercise = exercises[this.exerciseIndex] ?? exercises[0];
 		const nextExercise = this.computeNextExercise();
 
+		const displaySeconds =
+			this.phase === 'IDLE' || this.phase === 'SUMMARY'
+				? 0
+				: this.computeDisplaySeconds(phaseRemainingMs);
+
 		return {
+			phaseId: this.phaseId,
 			phase: this.phase,
 			previousPhase: this.previousPhase,
 			day: this.config.day,
@@ -76,6 +85,7 @@ export class WorkoutEngine {
 			totalReps: this.config.reps,
 			phaseRemainingMs,
 			phaseDurationMs: this.phaseDurationMs,
+			displaySeconds,
 			elapsedMs,
 			completedReps: this.completedReps,
 			currentExercise,
@@ -128,7 +138,7 @@ export class WorkoutEngine {
 		this.previousPhase = null;
 		this.runStartTimestamp = now;
 		this.phaseEndTimestamp = now + this.pausedRemainingMs;
-		this.lastNotifiedWholeSec = Math.ceil(this.pausedRemainingMs / 1000);
+		this.lastNotifiedWholeSec = this.computeDisplaySeconds(this.pausedRemainingMs);
 
 		this.callbacks.onEvent({
 			type: 'PHASE_CHANGE',
@@ -198,12 +208,12 @@ export class WorkoutEngine {
 		const now = this.clock.now();
 		const remainingMs = this.phaseEndTimestamp - now;
 
-		if (remainingMs <= 15) {
+		if (remainingMs <= WorkoutEngine.BOUNDARY_TOLERANCE_MS) {
 			this.advancePhase();
 			return;
 		}
 
-		const wholeSec = Math.ceil(remainingMs / 1000);
+		const wholeSec = this.computeDisplaySeconds(remainingMs);
 		if (wholeSec !== this.lastNotifiedWholeSec) {
 			this.lastNotifiedWholeSec = wholeSec;
 			const snapshot = this.getSnapshot();
@@ -250,10 +260,11 @@ export class WorkoutEngine {
 	private enterPhase(nextPhase: ActivePhase, durationMs: number): void {
 		this.clearTimer();
 		const now = this.clock.now();
+		this.phaseId++;
 		this.phase = nextPhase;
 		this.phaseDurationMs = durationMs;
 		this.phaseEndTimestamp = now + durationMs;
-		this.lastNotifiedWholeSec = Math.ceil(durationMs / 1000);
+		this.lastNotifiedWholeSec = this.computeDisplaySeconds(durationMs);
 
 		const snapshot = this.getSnapshot();
 		this.callbacks.onEvent({
@@ -418,14 +429,20 @@ export class WorkoutEngine {
 		this.clearTimer();
 		const now = this.clock.now();
 		const remainingMs = Math.max(0, this.phaseEndTimestamp - now);
-		if (remainingMs <= 15) {
+		if (remainingMs <= WorkoutEngine.BOUNDARY_TOLERANCE_MS) {
 			this.timerHandle = this.clock.setTimeout(() => this.tick(), 0);
 			return;
 		}
-		// Wake up strictly at the next whole-second boundary or phase end (1Hz max -> minimal battery use)
-		const msToNextSecond = remainingMs % 1000;
-		const delay = msToNextSecond > 20 ? msToNextSecond : Math.min(1000, remainingMs);
+		// Schedule to the exact next integer-second boundary (or phase end) so browser jitter never skips a second
+		const currentSec = this.computeDisplaySeconds(remainingMs);
+		const nextBoundaryRemainingMs = (currentSec - 1) * 1000;
+		const delay = Math.max(10, remainingMs - nextBoundaryRemainingMs);
 		this.timerHandle = this.clock.setTimeout(() => this.tick(), delay);
+	}
+
+	private computeDisplaySeconds(remainingMs: number): number {
+		if (remainingMs <= WorkoutEngine.BOUNDARY_TOLERANCE_MS) return 0;
+		return Math.max(1, Math.ceil((remainingMs - WorkoutEngine.BOUNDARY_TOLERANCE_MS) / 1000));
 	}
 
 	private clearTimer(): void {

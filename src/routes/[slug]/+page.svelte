@@ -245,7 +245,7 @@
 		<header class="flex items-center justify-between">
 			<a
 				href={resolve('/')}
-				class="flex h-10 w-10 -ml-2 items-center justify-center rounded-full"
+				class="pressable-icon flex h-10 w-10 -ml-2 items-center justify-center rounded-full"
 				style="color: var(--accent);"
 				aria-label="Back to Workouts"
 			>
@@ -259,7 +259,7 @@
 			<button
 				type="button"
 				onclick={toggleQuickSound}
-				class="flex h-10 w-10 -mr-2 items-center justify-center rounded-full cursor-pointer"
+				class="pressable-icon flex h-10 w-10 -mr-2 items-center justify-center rounded-full cursor-pointer"
 				style="color: {beepsEnabled || voiceEnabled ? 'var(--accent)' : 'var(--text-tertiary)'};"
 				aria-label={beepsEnabled || voiceEnabled ? 'Mute sound' : 'Unmute sound'}
 			>
@@ -321,7 +321,7 @@
 					<button
 						type="button"
 						onclick={() => (showSchedule = true)}
-						class="rounded-xl border-[1.5px] py-3 text-[15px] font-semibold transition-colors active:scale-[0.99] cursor-pointer"
+						class="pressable rounded-xl border-[1.5px] py-3 text-[15px] font-semibold cursor-pointer"
 						style="border-color: var(--accent); color: var(--accent); background-color: transparent;"
 					>
 						Schedule
@@ -330,7 +330,7 @@
 					<button
 						type="button"
 						onclick={resetHiitDefaults}
-						class="rounded-xl border-[1.5px] py-3 text-[15px] font-semibold transition-colors active:scale-[0.99] cursor-pointer"
+						class="pressable rounded-xl border-[1.5px] py-3 text-[15px] font-semibold cursor-pointer"
 						style="border-color: var(--accent); color: var(--accent); background-color: transparent;"
 					>
 						Tabata 20/10
@@ -340,7 +340,7 @@
 				<button
 					type="button"
 					onclick={handleStartWorkout}
-					class="rounded-xl py-3 text-[15px] font-semibold transition-opacity hover:opacity-95 active:scale-[0.99] cursor-pointer"
+					class="pressable rounded-xl py-3 text-[15px] font-semibold cursor-pointer"
 					style="background-color: var(--accent); color: var(--accent-fg);"
 				>
 					Start
@@ -400,7 +400,7 @@
 							selectedExerciseId = ex.id;
 							expandedExerciseId = isExpanded ? null : ex.id;
 						}}
-						class="w-full rounded-xl border px-4 py-3 text-left transition-colors cursor-pointer"
+						class="pressable w-full rounded-xl border px-4 py-3 text-left cursor-pointer"
 						style={isSelected
 							? 'background-color: var(--bg-tint); border-color: transparent;'
 							: 'background-color: var(--bg-surface); border-color: var(--border);'}

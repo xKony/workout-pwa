@@ -33,10 +33,17 @@
 	let wakeLock: WakeLockManager | null = null;
 	let snapshot = $state<EngineSnapshot | null>(null);
 	let savedProgress = $state<ProgramProgress | null>(null);
+	let showExitConfirm = $state(false);
+	let wasPausedBeforeConfirm = false;
+	let isStandalone = $state(true);
 
 	onMount(() => {
 		const prevOverflow = document.body.style.overflow;
 		document.body.style.overflow = 'hidden';
+
+		isStandalone =
+			window.matchMedia('(display-mode: standalone)').matches ||
+			(navigator as unknown as { standalone?: boolean }).standalone === true;
 
 		wakeLock = new WakeLockManager();
 		void wakeLock.acquire();
@@ -121,10 +128,38 @@
 	}
 
 	function handleFinishEarly() {
+		showExitConfirm = false;
 		engine?.finishEarly();
 	}
 
-	function handleExit() {
+	function requestCloseWorkout() {
+		if (!snapshot || snapshot.phase === 'SUMMARY') {
+			confirmExit();
+			return;
+		}
+		// If still in initial prep countdown (< 2s elapsed), exit directly without nagging
+		if (snapshot.phase === 'COUNTDOWN' && snapshot.elapsedMs < 2000) {
+			confirmExit();
+			return;
+		}
+		wasPausedBeforeConfirm = snapshot.phase === 'PAUSED';
+		if (!wasPausedBeforeConfirm) {
+			engine?.pause();
+		}
+		showExitConfirm = true;
+	}
+
+	function cancelCloseWorkout() {
+		showExitConfirm = false;
+		if (!wasPausedBeforeConfirm && snapshot?.phase === 'PAUSED') {
+			audioPacer.unlock();
+			void wakeLock?.acquire();
+			engine?.resume();
+		}
+	}
+
+	function confirmExit() {
+		showExitConfirm = false;
 		engine?.stop();
 		void wakeLock?.release();
 		onExit();
@@ -136,6 +171,8 @@
 		const s = totalSec % 60;
 		return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 	}
+
+	let isPaused = $derived(snapshot?.phase === 'PAUSED');
 
 	let displayPhase = $derived(
 		snapshot
@@ -177,34 +214,24 @@
 
 	const RING_RADIUS = 88;
 	const RING_CIRC = 2 * Math.PI * RING_RADIUS;
-
-	let ringOffset = $derived.by(() => {
-		if (!snapshot || snapshot.phaseDurationMs <= 0) return 0;
-		const frac = Math.max(0, Math.min(1, snapshot.phaseRemainingMs / snapshot.phaseDurationMs));
-		return RING_CIRC * (1 - frac);
-	});
-
-	let displaySeconds = $derived(
-		snapshot ? Math.max(0, Math.ceil(snapshot.phaseRemainingMs / 1000)) : 0
-	);
 </script>
 
 <div
-	class="fixed inset-0 z-50 flex justify-center"
+	class="backdrop-enter fixed inset-0 z-50 flex justify-center"
 	style="background-color: var(--bg-backdrop);"
 	role="dialog"
 	aria-modal="true"
 	aria-label="{sessionConfig.program.name} Workout"
 >
-	<div class="app-shell flex h-dvh w-full max-w-[430px] flex-col justify-between sm:my-4 sm:h-[calc(100dvh-2rem)] sm:rounded-[32px] overflow-hidden safe-top safe-bottom">
+	<div class="sheet-enter app-shell relative flex h-dvh w-full max-w-[430px] flex-col justify-between sm:my-4 sm:h-[calc(100dvh-2rem)] sm:rounded-[32px] overflow-hidden safe-top safe-bottom">
 		{#if snapshot && snapshot.phase === 'SUMMARY'}
 			<!-- WORKOUT COMPLETE SCREEN -->
 			<div class="flex flex-1 flex-col justify-between px-6 py-8">
 				<div></div>
 
-				<div class="space-y-8 text-center">
+				<div class="space-y-7 text-center">
 					<div
-						class="mx-auto flex h-20 w-20 items-center justify-center rounded-full"
+						class="check-pop mx-auto flex h-20 w-20 items-center justify-center rounded-full"
 						style="background-color: var(--bg-tint); color: var(--accent);"
 					>
 						<Icon name="check" size={36} />
@@ -246,13 +273,19 @@
 							</div>
 						</div>
 					</div>
+
+					{#if !isStandalone}
+						<p class="text-[12px] leading-relaxed" style="color: var(--text-secondary);">
+							Tip: Add <strong style="color: var(--text-primary);">Workouts</strong> to your Home Screen to keep your streak saved safely on iPhone.
+						</p>
+					{/if}
 				</div>
 
 				<div class="space-y-3">
 					<button
 						type="button"
-						onclick={handleExit}
-						class="w-full rounded-xl py-3.5 text-[16px] font-semibold transition-opacity hover:opacity-95 active:scale-[0.99] cursor-pointer"
+						onclick={confirmExit}
+						class="pressable w-full rounded-xl py-3.5 text-[16px] font-semibold cursor-pointer"
 						style="background-color: var(--accent); color: var(--accent-fg);"
 					>
 						Done
@@ -262,9 +295,9 @@
 				</div>
 			</div>
 		{:else if snapshot}
-			<!-- ACTIVE WORKOUT SCREEN (Pure minimalist Option B ring) -->
+			<!-- ACTIVE WORKOUT SCREEN (Pure minimalist Option B ring + GPU CSS drain) -->
 			<div class="flex flex-1 flex-col justify-between px-6 pb-4 pt-2">
-				<!-- Top Progress Bar + Header -->
+				<!-- Top Progress Bar + Header (Sound left, Close × right) -->
 				<div class="space-y-4">
 					<div
 						class="h-1.5 w-full overflow-hidden rounded-full"
@@ -279,12 +312,12 @@
 					<header class="flex items-center justify-between">
 						<button
 							type="button"
-							onclick={handleExit}
-							class="flex h-10 w-10 items-center justify-center rounded-full cursor-pointer"
-							style="color: var(--text-secondary);"
-							aria-label="Close workout"
+							onclick={toggleMute}
+							class="pressable-icon flex h-10 w-10 -ml-2 items-center justify-center rounded-full cursor-pointer"
+							style="color: {audioMode === 'mute' ? 'var(--text-tertiary)' : 'var(--accent)'};"
+							aria-label={audioMode === 'mute' ? 'Unmute audio' : 'Mute audio'}
 						>
-							<Icon name="close" size={22} />
+							<Icon name={audioMode === 'mute' ? 'sound-off' : 'sound-on'} size={21} />
 						</button>
 
 						<div class="text-center">
@@ -302,17 +335,17 @@
 
 						<button
 							type="button"
-							onclick={toggleMute}
-							class="flex h-10 w-10 items-center justify-center rounded-full cursor-pointer"
-							style="color: {audioMode === 'mute' ? 'var(--text-tertiary)' : 'var(--accent)'};"
-							aria-label={audioMode === 'mute' ? 'Unmute audio' : 'Mute audio'}
+							onclick={requestCloseWorkout}
+							class="pressable-icon flex h-10 w-10 -mr-2 items-center justify-center rounded-full cursor-pointer"
+							style="color: var(--text-secondary);"
+							aria-label="Close workout"
 						>
-							<Icon name={audioMode === 'mute' ? 'sound-off' : 'sound-on'} size={21} />
+							<Icon name="close" size={21} />
 						</button>
 					</header>
 				</div>
 
-				<!-- Centerpiece: Exercise Title + Minimalist Progress Ring -->
+				<!-- Centerpiece: Exercise Title + GPU-Animated Progress Ring -->
 				<div class="flex flex-col items-center justify-center space-y-6 py-4 text-center">
 					<div class="space-y-1.5 px-2">
 						<h2 class="text-[22px] font-bold tracking-tight" style="color: var(--text-primary);">
@@ -329,45 +362,49 @@
 						</p>
 					</div>
 
-					<!-- Circular Ring -->
-					<div class="relative flex h-[216px] w-[216px] items-center justify-center">
-						<svg class="h-[216px] w-[216px] -rotate-90" viewBox="0 0 216 216">
-							<circle
-								cx="108"
-								cy="108"
-								r={RING_RADIUS}
-								fill="none"
-								stroke="var(--ring-track)"
-								stroke-width="11"
-							/>
-							<circle
-								cx="108"
-								cy="108"
-								r={RING_RADIUS}
-								fill="none"
-								stroke={phaseMeta.color}
-								stroke-width="11"
-								stroke-linecap="round"
-								stroke-dasharray={RING_CIRC}
-								stroke-dashoffset={ringOffset}
-								style="transition: stroke-dashoffset 0.85s linear, stroke 0.2s ease;"
-							/>
-						</svg>
-						<div class="absolute inset-0 flex flex-col items-center justify-center">
-							<span
-								class="text-[56px] font-bold leading-none tabular-nums tracking-tight"
-								style="color: var(--text-primary);"
-							>
-								{displaySeconds}
-							</span>
-							<span
-								class="mt-2 text-[15px] font-semibold"
-								style="color: {snapshot.phase === 'PAUSED' ? 'var(--text-secondary)' : phaseMeta.color};"
-							>
-								{snapshot.phase === 'PAUSED' ? 'Paused' : phaseMeta.label}
-							</span>
+					<!-- Circular Ring keyed to phaseId for silky 100% -> 0% GPU drain -->
+					{#key snapshot.phaseId}
+						<div class="phase-pulse relative flex h-[216px] w-[216px] items-center justify-center">
+							<svg class="h-[216px] w-[216px] -rotate-90" viewBox="0 0 216 216">
+								<circle
+									cx="108"
+									cy="108"
+									r={RING_RADIUS}
+									fill="none"
+									stroke="var(--ring-track)"
+									stroke-width="11"
+								/>
+								<circle
+									cx="108"
+									cy="108"
+									r={RING_RADIUS}
+									fill="none"
+									stroke={phaseMeta.color}
+									stroke-width="11"
+									stroke-linecap="round"
+									stroke-dasharray={RING_CIRC}
+									class="ring-drain"
+									style="--ring-circ: {RING_CIRC}; animation-duration: {Math.max(100, snapshot.phaseDurationMs)}ms; animation-play-state: {isPaused ? 'paused' : 'running'};"
+								/>
+							</svg>
+							<div class="absolute inset-0 flex flex-col items-center justify-center">
+								{#key snapshot.displaySeconds}
+									<span
+										class="digit-tick text-[56px] font-bold leading-none tabular-nums tracking-tight"
+										style="color: var(--text-primary);"
+									>
+										{snapshot.displaySeconds}
+									</span>
+								{/key}
+								<span
+									class="mt-2 text-[15px] font-semibold transition-colors duration-200"
+									style="color: {isPaused ? 'var(--text-secondary)' : phaseMeta.color};"
+								>
+									{isPaused ? 'Paused' : phaseMeta.label}
+								</span>
+							</div>
 						</div>
-					</div>
+					{/key}
 
 					<!-- Subtle Rep / Set Pill -->
 					<div class="flex items-center gap-2">
@@ -388,13 +425,13 @@
 					</div>
 				</div>
 
-				<!-- Bottom Controls (Exact Option B Two-Button Grammar) -->
+				<!-- Bottom Controls -->
 				<div class="space-y-3">
 					<div class="grid grid-cols-2 gap-3">
 						<button
 							type="button"
 							onclick={handleSkipPhase}
-							class="flex items-center justify-center gap-2 rounded-xl border-[1.5px] py-3.5 text-[15px] font-semibold transition-colors active:scale-[0.99] cursor-pointer"
+							class="pressable flex items-center justify-center gap-2 rounded-xl border-[1.5px] py-3.5 text-[15px] font-semibold cursor-pointer"
 							style="border-color: var(--accent); color: var(--accent); background-color: transparent;"
 						>
 							<Icon name="skip" size={16} />
@@ -404,11 +441,11 @@
 						<button
 							type="button"
 							onclick={togglePause}
-							class="flex items-center justify-center gap-2 rounded-xl py-3.5 text-[15px] font-semibold transition-opacity hover:opacity-95 active:scale-[0.99] cursor-pointer"
+							class="pressable flex items-center justify-center gap-2 rounded-xl py-3.5 text-[15px] font-semibold cursor-pointer"
 							style="background-color: var(--accent); color: var(--accent-fg);"
 						>
-							<Icon name={snapshot.phase === 'PAUSED' ? 'play' : 'pause'} size={16} />
-							<span>{snapshot.phase === 'PAUSED' ? 'Resume' : 'Pause'}</span>
+							<Icon name={isPaused ? 'play' : 'pause'} size={16} />
+							<span>{isPaused ? 'Resume' : 'Pause'}</span>
 						</button>
 					</div>
 
@@ -417,7 +454,7 @@
 							<button
 								type="button"
 								onclick={handleSkipExercise}
-								class="hover:underline cursor-pointer"
+								class="pressable-icon hover:underline cursor-pointer"
 							>
 								Next move
 							</button>
@@ -427,9 +464,50 @@
 						<button
 							type="button"
 							onclick={handleFinishEarly}
-							class="hover:underline cursor-pointer"
+							class="pressable-icon hover:underline cursor-pointer"
 						>
 							Finish early
+						</button>
+					</div>
+				</div>
+			</div>
+		{/if}
+
+		<!-- Native iOS Confirmation Sheet when closing active workout -->
+		{#if showExitConfirm}
+			<div
+				class="backdrop-enter absolute inset-0 z-50 flex items-end justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+				role="alertdialog"
+				aria-modal="true"
+				aria-label="End workout confirmation"
+			>
+				<div
+					class="sheet-enter w-full rounded-3xl border p-5 space-y-4"
+					style="background-color: var(--bg-surface); border-color: var(--border); box-shadow: var(--shadow-shell);"
+				>
+					<div class="space-y-1 text-center">
+						<h3 class="text-[18px] font-bold" style="color: var(--text-primary);">End workout?</h3>
+						<p class="text-[13px]" style="color: var(--text-secondary);">
+							Your progress for this session won't be saved.
+						</p>
+					</div>
+
+					<div class="space-y-2.5">
+						<button
+							type="button"
+							onclick={cancelCloseWorkout}
+							class="pressable w-full rounded-xl py-3.5 text-[15px] font-semibold cursor-pointer"
+							style="background-color: var(--accent); color: var(--accent-fg);"
+						>
+							Keep going
+						</button>
+						<button
+							type="button"
+							onclick={confirmExit}
+							class="pressable w-full rounded-xl py-3.5 text-[15px] font-semibold text-red-500 cursor-pointer"
+							style="background-color: var(--bg-subtle);"
+						>
+							End workout
 						</button>
 					</div>
 				</div>

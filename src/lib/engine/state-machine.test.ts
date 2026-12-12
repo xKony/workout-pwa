@@ -238,4 +238,72 @@ describe('WorkoutEngine state machine', () => {
 		engine.finishEarly();
 		expect(engine.getSnapshot().phase).toBe('SUMMARY');
 	});
+
+	it('never skips a second when browser setTimeout wakes up 6ms early', () => {
+		let currentMs = 0;
+		let nextId = 1;
+		const pending = new Map<number, { at: number; fn: () => void }>();
+
+		// Simulate real browser timer jitter firing 6ms early on every 1000ms timer
+		const jitterClock: Clock = {
+			now: () => currentMs,
+			setTimeout: (fn, ms) => {
+				const id = nextId++;
+				const jitter = ms >= 900 ? -6 : 0;
+				pending.set(id, { at: currentMs + Math.max(1, ms + jitter), fn });
+				return id as unknown as ReturnType<typeof setTimeout>;
+			},
+			clearTimeout: (handle) => {
+				pending.delete(handle as unknown as number);
+			}
+		};
+
+		const eventsLog: Array<{ sec: number; at: number }> = [];
+		const countdownConfig: WorkoutSessionConfig = {
+			program: mockIntervalProgram,
+			day: 1,
+			sets: 1,
+			reps: 1,
+			timing: { ...mockIntervalProgram.timing, countdownSec: 5 }
+		};
+
+		const engine = new WorkoutEngine(
+			countdownConfig,
+			{
+				onEvent: (e) => {
+					if (e.snapshot.phase === 'COUNTDOWN' && (e.type === 'PHASE_CHANGE' || e.type === 'TICK')) {
+						eventsLog.push({
+							sec: Math.max(1, Math.ceil((e.snapshot.phaseRemainingMs - 20) / 1000)),
+							at: currentMs
+						});
+					}
+				}
+			},
+			jitterClock
+		);
+
+		engine.start();
+		for (let i = 0; i < 20; i++) {
+			let earliestId: number | null = null;
+			let earliestAt = Infinity;
+			for (const [id, task] of pending.entries()) {
+				if (task.at < earliestAt) {
+					earliestAt = task.at;
+					earliestId = id;
+				}
+			}
+			if (earliestId === null || earliestAt > 5100) break;
+			const task = pending.get(earliestId)!;
+			pending.delete(earliestId);
+			currentMs = task.at;
+			task.fn();
+		}
+
+		expect(eventsLog.map((e) => e.sec)).toEqual([5, 4, 3, 2, 1]);
+		// Every second boundary must fire within ±50ms of its true second (not delayed by a whole second!)
+		expect(eventsLog[1].at).toBeLessThan(1050);
+		expect(eventsLog[2].at).toBeLessThan(2050);
+		expect(eventsLog[3].at).toBeLessThan(3050);
+		expect(eventsLog[4].at).toBeLessThan(4050);
+	});
 });

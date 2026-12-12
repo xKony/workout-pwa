@@ -2,13 +2,14 @@
 	import '../app.css';
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
-	import { getPreferences } from '$lib/engine/storage';
+	import { getPreferences, requestPersistentStorage } from '$lib/engine/storage';
 	import { themeStore } from '$lib/theme.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
 	onMount(async () => {
 		themeStore.init();
+		void requestPersistentStorage();
 		const prefs = await getPreferences();
 		themeStore.init(prefs.theme);
 	});

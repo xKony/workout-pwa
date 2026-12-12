@@ -21,6 +21,8 @@
 	--toggle-off: #d4d6dd;
 	--shadow-card: 0 6px 24px rgba(15, 23, 42, 0.06);
 	--shadow-shell: 0 20px 60px rgba(15, 23, 42, 0.09);
+	--ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-out-fast: cubic-bezier(0.2, 0, 0, 1);
 }
 
 [data-theme='dark'] {
@@ -100,5 +102,147 @@ input:focus-visible {
 	.app-shell {
 		box-shadow: var(--shadow-shell);
 		border: 1px solid var(--border);
+	}
+}
+
+/* --- Emil Kowalski Motion Primitives (GPU transform & opacity only) --- */
+
+.pressable {
+	transition:
+		transform 140ms var(--ease-out-expo),
+		background-color 160ms ease,
+		border-color 160ms ease,
+		opacity 140ms ease;
+}
+
+.pressable:active {
+	transform: scale(0.97);
+}
+
+.pressable-icon {
+	transition:
+		transform 120ms var(--ease-out-expo),
+		background-color 150ms ease,
+		color 150ms ease;
+}
+
+.pressable-icon:active {
+	transform: scale(0.91);
+}
+
+@keyframes tilePop {
+	from {
+		opacity: 0;
+		transform: translateY(10px) scale(0.985);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+.tile-pop {
+	animation: tilePop 320ms var(--ease-out-expo) both;
+	animation-delay: var(--stagger, 0ms);
+}
+
+@keyframes sheetSlideUp {
+	from {
+		opacity: 0;
+		transform: translateY(22px) scale(0.99);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+.sheet-enter {
+	animation: sheetSlideUp 280ms var(--ease-out-expo) both;
+}
+
+@keyframes fadeIn {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+.backdrop-enter {
+	animation: fadeIn 180ms ease-out both;
+}
+
+@keyframes ringDrain {
+	from {
+		stroke-dashoffset: 0;
+	}
+	to {
+		stroke-dashoffset: var(--ring-circ, 553);
+	}
+}
+
+.ring-drain {
+	animation-name: ringDrain;
+	animation-timing-function: linear;
+	animation-fill-mode: forwards;
+}
+
+@keyframes digitTick {
+	from {
+		opacity: 0.55;
+		transform: translateY(3px) scale(0.96);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+.digit-tick {
+	animation: digitTick 160ms var(--ease-out-expo) both;
+}
+
+@keyframes phasePulse {
+	0% {
+		transform: scale(0.975);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+
+.phase-pulse {
+	animation: phasePulse 240ms var(--ease-out-expo) both;
+}
+
+@keyframes checkPop {
+	from {
+		opacity: 0;
+		transform: scale(0.75);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+.check-pop {
+	animation: checkPop 260ms var(--ease-out-expo) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pressable:active,
+	.pressable-icon:active {
+		transform: none;
+	}
+	.tile-pop,
+	.sheet-enter,
+	.digit-tick,
+	.phase-pulse,
+	.check-pop {
+		animation: fadeIn 120ms ease-out both;
+		animation-delay: 0ms;
 	}
 }

@@ -4,11 +4,13 @@
 	import type { AudioMode, ThemePreference } from '$lib/engine/types';
 	import {
 		DEFAULT_PREFERENCES,
+		exportBackupCode,
 		getPreferences,
-		resetProgramProgress,
+		importBackupCode,
+		resetAllProgress,
 		savePreferences
 	} from '$lib/engine/storage';
-	import { PROGRAMS } from '$lib/programs/registry';
+	import { downloadDailyReminderIcs } from '$lib/engine/reminder';
 	import { themeStore } from '$lib/theme.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import IosToggle from '$lib/components/IosToggle.svelte';
@@ -20,9 +22,26 @@
 	let hiitWorkSec = $state(DEFAULT_PREFERENCES.hiitWorkSec);
 	let hiitRestSec = $state(DEFAULT_PREFERENCES.hiitRestSec);
 	let hiitRounds = $state(DEFAULT_PREFERENCES.hiitRounds);
+	let reminderTime = $state(DEFAULT_PREFERENCES.reminderTime);
+	let reminderAdded = $state(false);
+
+	let backupCopied = $state(false);
+	let showRestoreBox = $state(false);
+	let restoreInput = $state('');
+	let restoreStatus = $state<'idle' | 'ok' | 'error'>('idle');
 
 	let confirmingReset = $state(false);
 	let resetDone = $state(false);
+
+	const THEME_OPTIONS: Array<{ id: ThemePreference; label: string }> = [
+		{ id: 'light', label: 'Light' },
+		{ id: 'dark', label: 'Dark' },
+		{ id: 'system', label: 'Auto' }
+	];
+
+	let activeThemeIndex = $derived(
+		Math.max(0, THEME_OPTIONS.findIndex((o) => o.id === themeStore.preference))
+	);
 
 	onMount(async () => {
 		const prefs = await getPreferences();
@@ -33,6 +52,7 @@
 		hiitWorkSec = prefs.hiitWorkSec;
 		hiitRestSec = prefs.hiitRestSec;
 		hiitRounds = prefs.hiitRounds;
+		reminderTime = prefs.reminderTime;
 	});
 
 	function persistAudio() {
@@ -63,8 +83,52 @@
 		void savePreferences({ countdownSec, hiitWorkSec, hiitRestSec, hiitRounds });
 	}
 
+	function handleReminderTimeChange() {
+		void savePreferences({ reminderTime });
+	}
+
+	function handleAddReminder() {
+		void savePreferences({ reminderTime });
+		const appUrl = typeof window !== 'undefined' ? window.location.origin : '';
+		downloadDailyReminderIcs({
+			time: reminderTime,
+			title: 'Daily Workout',
+			url: appUrl
+		});
+		reminderAdded = true;
+		setTimeout(() => (reminderAdded = false), 3000);
+	}
+
+	async function handleCopyBackup() {
+		const code = await exportBackupCode();
+		try {
+			await navigator.clipboard.writeText(code);
+			backupCopied = true;
+			setTimeout(() => (backupCopied = false), 2600);
+		} catch {
+			// Fallback: open restore box pre-filled so user can copy manually
+			showRestoreBox = true;
+			restoreInput = code;
+		}
+	}
+
+	async function handleRestoreBackup() {
+		const ok = await importBackupCode(restoreInput);
+		restoreStatus = ok ? 'ok' : 'error';
+		if (ok) {
+			const prefs = await getPreferences();
+			themeStore.set(prefs.theme);
+			reminderTime = prefs.reminderTime;
+			setTimeout(() => {
+				showRestoreBox = false;
+				restoreInput = '';
+				restoreStatus = 'idle';
+			}, 1800);
+		}
+	}
+
 	async function handleResetAll() {
-		await Promise.all(PROGRAMS.map((p) => resetProgramProgress(p.id)));
+		await resetAllProgress();
 		confirmingReset = false;
 		resetDone = true;
 		setTimeout(() => (resetDone = false), 2500);
@@ -83,7 +147,7 @@
 	>
 		<a
 			href={resolve('/')}
-			class="flex items-center gap-0.5 py-1 pr-2 text-[15px] font-medium"
+			class="pressable-icon flex items-center gap-0.5 py-1 pr-2 text-[15px] font-medium"
 			style="color: var(--accent);"
 		>
 			<Icon name="chevron-left" size={20} />
@@ -96,36 +160,73 @@
 	</header>
 
 	<main class="flex-1 px-5 py-6 safe-bottom space-y-6">
-		<!-- Appearance (Light / Dark / Auto) -->
+		<!-- Appearance with Sliding Native iOS Segmented Indicator -->
 		<section class="space-y-2.5">
 			<h2 class="px-1 text-[13px] font-semibold" style="color: var(--text-secondary);">
 				Appearance
 			</h2>
 			<div
-				class="grid grid-cols-3 gap-1 rounded-xl p-1"
+				class="relative grid grid-cols-3 rounded-xl p-1"
 				style="background-color: var(--bg-subtle);"
 				role="radiogroup"
 				aria-label="Theme preference"
 			>
-				{#each [
-					{ id: 'light' as ThemePreference, label: 'Light' },
-					{ id: 'dark' as ThemePreference, label: 'Dark' },
-					{ id: 'system' as ThemePreference, label: 'Auto' }
-				] as opt (opt.id)}
+				<div
+					class="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-lg"
+					style="background-color: var(--bg-surface); box-shadow: 0 1px 4px rgba(0,0,0,0.09); transform: translateX({activeThemeIndex * 100}%); transition: transform 240ms var(--ease-out-expo);"
+				></div>
+				{#each THEME_OPTIONS as opt (opt.id)}
 					{@const active = themeStore.preference === opt.id}
 					<button
 						type="button"
 						role="radio"
 						aria-checked={active}
 						onclick={() => setTheme(opt.id)}
-						class="rounded-lg py-2 text-[14px] font-semibold transition-all cursor-pointer"
-						style={active
-							? 'background-color: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 4px rgba(0,0,0,0.08);'
-							: 'color: var(--text-secondary);'}
+						class="relative z-10 rounded-lg py-2 text-[14px] font-semibold transition-colors cursor-pointer"
+						style="color: {active ? 'var(--text-primary)' : 'var(--text-secondary)'};"
 					>
 						{opt.label}
 					</button>
 				{/each}
+			</div>
+		</section>
+
+		<!-- Daily Reminder (Native Apple Calendar .ics) -->
+		<section class="space-y-2.5">
+			<h2 class="px-1 text-[13px] font-semibold" style="color: var(--text-secondary);">
+				Daily Reminder
+			</h2>
+			<div
+				class="rounded-2xl border p-4 space-y-3.5"
+				style="background-color: var(--bg-surface); border-color: var(--border);"
+			>
+				<div class="flex items-center justify-between gap-3">
+					<div>
+						<div class="text-[15px] font-medium" style="color: var(--text-primary);">
+							Reminder time
+						</div>
+						<div class="text-[12px]" style="color: var(--text-secondary);">
+							Repeats every day in Apple Calendar
+						</div>
+					</div>
+					<input
+						type="time"
+						bind:value={reminderTime}
+						onchange={handleReminderTimeChange}
+						aria-label="Daily reminder time"
+						class="rounded-xl border px-3 py-1.5 text-[15px] font-semibold tabular-nums"
+						style="background-color: var(--bg-subtle); border-color: var(--border); color: var(--text-primary);"
+					/>
+				</div>
+
+				<button
+					type="button"
+					onclick={handleAddReminder}
+					class="pressable w-full rounded-xl py-3 text-[14px] font-semibold cursor-pointer"
+					style="background-color: var(--bg-tint); color: var(--accent);"
+				>
+					{reminderAdded ? 'Calendar invite ready ✓' : 'Add Daily Reminder to Calendar'}
+				</button>
 			</div>
 		</section>
 
@@ -188,7 +289,7 @@
 							<button
 								type="button"
 								onclick={() => stepTimer(row.key, -row.step)}
-								class="flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
+								class="pressable-icon flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
 								style="background-color: var(--bg-tint); color: var(--accent);"
 								aria-label="Decrease {row.label}"
 							>
@@ -200,7 +301,7 @@
 							<button
 								type="button"
 								onclick={() => stepTimer(row.key, row.step)}
-								class="flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
+								class="pressable-icon flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
 								style="background-color: var(--bg-tint); color: var(--accent);"
 								aria-label="Increase {row.label}"
 							>
@@ -222,51 +323,125 @@
 				style="background-color: var(--bg-surface); border-color: var(--border); color: var(--text-secondary);"
 			>
 				Open in Safari, tap <strong style="color: var(--text-primary);">Share</strong>, then choose
-				<strong style="color: var(--text-primary);">Add to Home Screen</strong>. Your workouts and progress stay saved on your phone—even without signal.
+				<strong style="color: var(--text-primary);">Add to Home Screen</strong>. Adding to Home Screen also helps iPhone keep your streaks saved permanently.
 			</div>
 		</section>
 
-		<!-- Progress Reset -->
+		<!-- Progress: Backup, Restore & Reset -->
 		<section class="space-y-2.5">
 			<h2 class="px-1 text-[13px] font-semibold" style="color: var(--text-secondary);">
-				Progress
+				Progress &amp; Backup
 			</h2>
 			<div
-				class="rounded-2xl border px-4 py-3.5"
+				class="divide-y rounded-2xl border overflow-hidden"
 				style="background-color: var(--bg-surface); border-color: var(--border);"
 			>
-				{#if confirmingReset}
-					<div class="space-y-3">
-						<p class="text-[14px]" style="color: var(--text-primary);">
-							Clear all completed days and streaks?
-						</p>
-						<div class="grid grid-cols-2 gap-2.5">
-							<button
-								type="button"
-								onclick={() => (confirmingReset = false)}
-								class="rounded-xl border py-2.5 text-[14px] font-semibold cursor-pointer"
-								style="border-color: var(--border); color: var(--text-primary);"
-							>
-								Cancel
-							</button>
-							<button
-								type="button"
-								onclick={handleResetAll}
-								class="rounded-xl bg-red-500 py-2.5 text-[14px] font-semibold text-white cursor-pointer"
-							>
-								Reset All
-							</button>
+				<button
+					type="button"
+					onclick={handleCopyBackup}
+					class="pressable flex w-full items-center justify-between px-4 py-3.5 text-left cursor-pointer"
+					style="border-color: var(--border);"
+				>
+					<div>
+						<div class="text-[15px] font-medium" style="color: var(--text-primary);">
+							{backupCopied ? 'Backup code copied' : 'Copy backup code'}
+						</div>
+						<div class="text-[12px]" style="color: var(--text-secondary);">
+							Save in Notes to restore on any iPhone
 						</div>
 					</div>
-				{:else}
-					<button
-						type="button"
-						onclick={() => (confirmingReset = true)}
-						class="w-full text-left text-[15px] font-medium text-red-500 cursor-pointer"
-					>
-						{resetDone ? 'Progress cleared' : 'Reset all progress'}
-					</button>
-				{/if}
+					<span class="text-[13px] font-semibold" style="color: var(--accent);">
+						{backupCopied ? 'Copied' : 'Copy'}
+					</span>
+				</button>
+
+				<div class="px-4 py-3.5" style="border-color: var(--border);">
+					{#if showRestoreBox}
+						<div class="space-y-2.5">
+							<input
+								type="text"
+								bind:value={restoreInput}
+								placeholder="Paste W1:... backup code"
+								class="w-full rounded-xl border px-3 py-2.5 text-[13px]"
+								style="background-color: var(--bg-subtle); border-color: var(--border); color: var(--text-primary);"
+							/>
+							{#if restoreStatus === 'error'}
+								<p class="text-[12px] text-red-500">That backup code doesn't look valid.</p>
+							{:else if restoreStatus === 'ok'}
+								<p class="text-[12px]" style="color: var(--hold-accent);">Progress restored!</p>
+							{/if}
+							<div class="grid grid-cols-2 gap-2">
+								<button
+									type="button"
+									onclick={() => {
+										showRestoreBox = false;
+										restoreStatus = 'idle';
+									}}
+									class="pressable rounded-xl border py-2 text-[14px] font-semibold cursor-pointer"
+									style="border-color: var(--border); color: var(--text-primary);"
+								>
+									Cancel
+								</button>
+								<button
+									type="button"
+									onclick={handleRestoreBackup}
+									class="pressable rounded-xl py-2 text-[14px] font-semibold cursor-pointer"
+									style="background-color: var(--accent); color: var(--accent-fg);"
+								>
+									Restore
+								</button>
+							</div>
+						</div>
+					{:else}
+						<button
+							type="button"
+							onclick={() => (showRestoreBox = true)}
+							class="pressable flex w-full items-center justify-between text-left cursor-pointer"
+						>
+							<span class="text-[15px] font-medium" style="color: var(--text-primary);">
+								Restore from backup code
+							</span>
+							<span style="color: var(--text-tertiary);">
+								<Icon name="chevron-right" size={17} />
+							</span>
+						</button>
+					{/if}
+				</div>
+
+				<div class="px-4 py-3.5" style="border-color: var(--border);">
+					{#if confirmingReset}
+						<div class="space-y-3">
+							<p class="text-[14px]" style="color: var(--text-primary);">
+								Clear all completed days and streaks?
+							</p>
+							<div class="grid grid-cols-2 gap-2.5">
+								<button
+									type="button"
+									onclick={() => (confirmingReset = false)}
+									class="pressable rounded-xl border py-2.5 text-[14px] font-semibold cursor-pointer"
+									style="border-color: var(--border); color: var(--text-primary);"
+								>
+									Cancel
+								</button>
+								<button
+									type="button"
+									onclick={handleResetAll}
+									class="pressable rounded-xl bg-red-500 py-2.5 text-[14px] font-semibold text-white cursor-pointer"
+								>
+									Reset All
+								</button>
+							</div>
+						</div>
+					{:else}
+						<button
+							type="button"
+							onclick={() => (confirmingReset = true)}
+							class="pressable w-full text-left text-[15px] font-medium text-red-500 cursor-pointer"
+						>
+							{resetDone ? 'Progress cleared' : 'Reset all progress'}
+						</button>
+					{/if}
+				</div>
 			</div>
 		</section>
 	</main>

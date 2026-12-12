@@ -36,13 +36,13 @@
 </script>
 
 <div
-	class="fixed inset-0 z-40 flex justify-center"
+	class="backdrop-enter fixed inset-0 z-40 flex justify-center"
 	style="background-color: var(--bg-backdrop);"
 	role="dialog"
 	aria-modal="true"
 	aria-label="{program.name} Schedule"
 >
-	<div class="app-shell flex h-dvh w-full max-w-[430px] flex-col sm:my-4 sm:h-[calc(100dvh-2rem)] sm:rounded-[32px] overflow-hidden">
+	<div class="sheet-enter app-shell flex h-dvh w-full max-w-[430px] flex-col sm:my-4 sm:h-[calc(100dvh-2rem)] sm:rounded-[32px] overflow-hidden">
 		<!-- iOS Header -->
 		<header
 			class="flex items-center justify-between px-4 pb-3 safe-top border-b"
@@ -113,7 +113,7 @@
 						<button
 							type="button"
 							onclick={() => pick(item.day)}
-							class="flex flex-col items-center justify-center rounded-xl py-2.5 text-[13px] font-semibold tabular-nums transition-all duration-150 cursor-pointer"
+							class="pressable flex flex-col items-center justify-center rounded-xl py-2.5 text-[13px] font-semibold tabular-nums cursor-pointer"
 							style={isSelected
 								? 'background-color: var(--accent); color: var(--accent-fg);'
 								: isDone
