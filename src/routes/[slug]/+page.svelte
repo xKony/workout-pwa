@@ -119,7 +119,7 @@
 	});
 
 	function persistAudio() {
-		audioPacer.unlock();
+		audioPacer.unlock(voiceEnabled);
 		const next: AudioMode =
 			beepsEnabled && voiceEnabled
 				? 'both'
@@ -145,7 +145,7 @@
 	}
 
 	function handleStartWorkout() {
-		audioPacer.unlock();
+		audioPacer.unlock(voiceEnabled);
 
 		const timing = program.customizable
 			? {
