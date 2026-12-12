@@ -10,6 +10,8 @@ const PREFS_KEY = 'user';
 export const DEFAULT_PREFERENCES: UserPreferences = {
 	audioMode: 'beeps',
 	hapticsEnabled: true,
+	theme: 'light',
+	countdownSec: 5,
 	hiitWorkSec: 20,
 	hiitRestSec: 10,
 	hiitRounds: 8

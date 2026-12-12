@@ -4,6 +4,7 @@
 	import { PROGRAMS, estimateSessionMinutes, getDaySchedule } from '$lib/programs/registry';
 	import { getAllProgress } from '$lib/engine/storage';
 	import type { ProgramProgress } from '$lib/engine/types';
+	import Icon from '$lib/components/Icon.svelte';
 	import IosInstallBanner from '$lib/components/IosInstallBanner.svelte';
 
 	let progressMap = $state<Record<string, ProgramProgress>>({});
@@ -11,103 +12,107 @@
 	onMount(async () => {
 		progressMap = await getAllProgress();
 	});
+
+	let totalCompletedSessions = $derived(
+		Object.values(progressMap).reduce((sum, p) => sum + p.completedDays.length, 0)
+	);
 </script>
 
 <svelte:head>
-	<title>Workout PWA — Free Offline Bodyweight &amp; A6W Programs</title>
+	<title>Workouts</title>
 	<meta
 		name="description"
-		content="Zero login, zero paywall, press Start in 2 seconds. Offline-first Aerobic Weider 6 (A6W), 7-Minute Workout, 100 Pushups, and HIIT Timer with audio pacing and Screen Wake Lock."
+		content="Simple daily bodyweight workouts including A6W, 7-Minute Workout, 100 Pushups, and HIIT Timer."
 	/>
 </svelte:head>
 
-<div class="space-y-8">
-	<IosInstallBanner />
-
-	<!-- Hero -->
-	<section class="space-y-4 pt-2">
-		<div class="inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-950 px-3 py-1 text-xs text-sky-400">
-			<span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-			Zero Login · Zero Paywall · Works 100% Offline
-		</div>
-
-		<h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-50 leading-tight">
-			Press Start in 2 seconds.<br />
-			<span class="text-zinc-400">No quizzes. No \$9.99/week traps.</span>
-		</h1>
-
-		<p class="max-w-2xl text-sm sm:text-base text-zinc-400 leading-relaxed">
-			Structured bodyweight programs powered by synthesized WebAudio pacing, Screen Wake Lock,
-			kilobyte-sized SVG form animations, and OLED dark mode built to sip battery.
-		</p>
-	</section>
-
-	<!-- Program Cards -->
-	<section class="grid grid-cols-1 sm:grid-cols-2 gap-4" aria-label="Available Workout Programs">
-		{#each PROGRAMS as program (program.id)}
-			{@const progState = progressMap[program.id]}
-			{@const doneCount = progState?.completedDays.length ?? 0}
-			{@const nextDay = Math.min(program.schedule.length, doneCount + 1)}
-			{@const daySched = getDaySchedule(program, nextDay)}
-			{@const estMins = estimateSessionMinutes(program, daySched)}
+<div class="flex flex-1 flex-col justify-between">
+	<main class="flex-1 px-5 pb-6 safe-top space-y-6">
+		<!-- Clean Native iOS Large Header + Settings Button -->
+		<header class="flex items-center justify-between pt-2">
+			<div>
+				<h1 class="text-[28px] font-bold tracking-tight" style="color: var(--text-primary);">
+					Workouts
+				</h1>
+				<p class="mt-0.5 text-[14px]" style="color: var(--text-secondary);">
+					{#if totalCompletedSessions > 0}
+						{totalCompletedSessions} {totalCompletedSessions === 1 ? 'session' : 'sessions'} completed
+					{:else}
+						Choose a routine to begin.
+					{/if}
+				</p>
+			</div>
 
 			<a
-				href={resolve('/[slug]', { slug: program.slug })}
-				class="group flex flex-col justify-between rounded-3xl border border-zinc-800 bg-zinc-950 p-5 transition hover:border-sky-500/60"
+				href={resolve('/settings')}
+				class="flex h-10 w-10 items-center justify-center rounded-full border transition-colors"
+				style="background-color: var(--bg-surface); border-color: var(--border); color: var(--text-primary);"
+				aria-label="Settings"
 			>
-				<div class="space-y-3">
-					<div class="flex items-center justify-between gap-2 text-xs">
-						<span class="rounded-full border border-zinc-800 bg-black px-2.5 py-0.5 font-medium text-sky-400">
-							{program.badge}
-						</span>
-						<span class="font-mono text-zinc-400 tabular-nums">
-							{#if doneCount > 0}
-								<span class="text-emerald-400">{doneCount}/{program.schedule.length} days</span>
-							{:else}
-								~{estMins} min
-							{/if}
-						</span>
-					</div>
-
-					<div>
-						<h2 class="text-lg font-bold text-zinc-50 group-hover:text-sky-400 transition">
-							{program.name}
-						</h2>
-						<p class="mt-1 text-xs sm:text-sm text-zinc-400 leading-relaxed">
-							{program.tagline}
-						</p>
-					</div>
-				</div>
-
-				<div class="mt-5 flex items-center justify-between border-t border-zinc-900 pt-3.5 text-xs">
-					<span class="font-mono text-zinc-500">/{program.slug}</span>
-					<span class="font-semibold text-sky-400 group-hover:translate-x-0.5 transition">
-						{doneCount > 0 ? `Continue Day ${nextDay} →` : 'Open Program →'}
-					</span>
-				</div>
+				<Icon name="settings" size={19} />
 			</a>
-		{/each}
-	</section>
+		</header>
 
-	<!-- Technical Highlights -->
-	<section class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-		<div class="rounded-2xl border border-zinc-900 bg-zinc-950/70 p-4 space-y-1">
-			<div class="font-semibold text-zinc-100">Audio-First Pacing</div>
-			<p class="text-zinc-400 leading-relaxed">
-				Synthesized WebAudio tones and optional voice cues pace every 3-second A6W hold so you don't stare at your phone on the floor.
-			</p>
-		</div>
-		<div class="rounded-2xl border border-zinc-900 bg-zinc-950/70 p-4 space-y-1">
-			<div class="font-semibold text-zinc-100">Engineered for Battery</div>
-			<p class="text-zinc-400 leading-relaxed">
-				True black OLED UI, zero video streaming, and a 1Hz state machine with GPU CSS transitions keep your phone cool.
-			</p>
-		</div>
-		<div class="rounded-2xl border border-zinc-900 bg-zinc-950/70 p-4 space-y-1">
-			<div class="font-semibold text-zinc-100">Private &amp; Local-First</div>
-			<p class="text-zinc-400 leading-relaxed">
-				All streaks and session history live in IndexedDB on your device. Works in parks, basements, and airplane mode.
-			</p>
-		</div>
-	</section>
+		<!-- Clean iOS Program List -->
+		<section class="space-y-3" aria-label="Workout programs">
+			{#each PROGRAMS as program, index (program.id)}
+				{@const progState = progressMap[program.id]}
+				{@const doneCount = progState?.completedDays.length ?? 0}
+				{@const nextDay = Math.min(program.schedule.length, doneCount + 1)}
+				{@const daySched = getDaySchedule(program, nextDay)}
+				{@const estMins = estimateSessionMinutes(program, daySched)}
+				{@const isFeatured = index === 0 && doneCount === 0}
+
+				<a
+					href={resolve('/[slug]', { slug: program.slug })}
+					class="flex items-center justify-between gap-3.5 rounded-2xl border px-4 py-4 transition-colors"
+					style={isFeatured
+						? 'background-color: var(--bg-tint); border-color: transparent;'
+						: 'background-color: var(--bg-surface); border-color: var(--border);'}
+				>
+					<div class="flex min-w-0 items-center gap-3.5">
+						<div
+							class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+							style={isFeatured
+								? 'background-color: var(--accent); color: var(--accent-fg);'
+								: 'background-color: var(--bg-tint); color: var(--accent);'}
+						>
+							<Icon
+								name={program.customizable ? 'timer' : program.id === 'a6w' ? 'flame' : 'calendar'}
+								size={20}
+							/>
+						</div>
+
+						<div class="min-w-0">
+							<div class="truncate text-[16px] font-semibold" style="color: var(--text-primary);">
+								{program.name}
+							</div>
+							<div class="mt-0.5 truncate text-[13px] tabular-nums" style="color: var(--text-secondary);">
+								{#if program.customizable}
+									{program.tagline}
+								{:else if doneCount > 0}
+									Day {nextDay} of {program.schedule.length} · {estMins} min
+								{:else}
+									{program.badge} · {estMins} min
+								{/if}
+							</div>
+						</div>
+					</div>
+
+					<span class="shrink-0" style="color: var(--text-tertiary);">
+						<Icon name="chevron-right" size={18} />
+					</span>
+				</a>
+			{/each}
+		</section>
+
+		<IosInstallBanner />
+	</main>
+
+	<!-- Reserved Bottom Banner Ad Space (kept clean & empty until ads are wired) -->
+	<div
+		class="min-h-[64px] w-full shrink-0 safe-bottom"
+		data-ad-slot="home-bottom-banner"
+		aria-hidden="true"
+	></div>
 </div>

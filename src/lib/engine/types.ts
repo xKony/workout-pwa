@@ -80,6 +80,8 @@ export type PlayerPhase = 'IDLE' | ActivePhase | 'PAUSED' | 'SUMMARY';
 
 export type AudioMode = 'beeps' | 'voice' | 'both' | 'mute';
 
+export type ThemePreference = 'light' | 'dark' | 'system';
+
 export interface WorkoutSessionConfig {
 	program: ProgramConfig;
 	day: number;
@@ -133,6 +135,8 @@ export interface ProgramProgress {
 export interface UserPreferences {
 	audioMode: AudioMode;
 	hapticsEnabled: boolean;
+	theme: ThemePreference;
+	countdownSec: number;
 	hiitWorkSec: number;
 	hiitRestSec: number;
 	hiitRounds: number;

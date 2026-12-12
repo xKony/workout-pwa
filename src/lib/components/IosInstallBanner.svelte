@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Icon from './Icon.svelte';
 
-	const DISMISS_KEY = 'workout-pwa-install-dismissed';
+	const DISMISS_KEY = 'workouts-install-dismissed';
 	let visible = $state(false);
 	let isIos = $state(false);
 
@@ -13,9 +14,11 @@
 
 		if (dismissed || isStandalone) return;
 
-		const ua = navigator.userAgent;
-		isIos = /iPad|iPhone|iPod/.test(ua);
-		visible = true;
+		isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
+		// Show only on mobile devices where Home Screen install applies
+		if (isIos || window.innerWidth < 768) {
+			visible = true;
+		}
 	});
 
 	function dismiss() {
@@ -23,35 +26,43 @@
 		try {
 			localStorage.setItem(DISMISS_KEY, '1');
 		} catch {
-			// ignore storage errors
+			// ignore
 		}
 	}
 </script>
 
 {#if visible}
 	<aside
-		class="rounded-2xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-xs text-zinc-300 flex items-center justify-between gap-3"
-		aria-label="Install app offline"
+		class="flex items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm"
+		style="background-color: var(--bg-surface); border-color: var(--border); box-shadow: var(--shadow-card);"
+		aria-label="Add to Home Screen tip"
 	>
-		<div class="space-y-0.5">
-			<div class="font-semibold text-zinc-100">Install for 100% offline workouts</div>
-			{#if isIos}
-				<p class="text-zinc-400">
-					Tap <span class="font-medium text-zinc-200">Share</span> → <span class="font-medium text-zinc-200">Add to Home Screen</span> in Safari. Zero App Store, zero login.
-				</p>
-			{:else}
-				<p class="text-zinc-400">
-					Add to your Home Screen from your browser menu to launch fullscreen offline anytime.
-				</p>
-			{/if}
+		<div
+			class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
+			style="background-color: var(--accent); color: var(--accent-fg);"
+		>
+			<Icon name="info" size={14} />
+		</div>
+		<div class="min-w-0 flex-1 space-y-0.5">
+			<div class="text-[13px] font-semibold" style="color: var(--text-primary);">
+				Add to Home Screen
+			</div>
+			<p class="text-[12px] leading-snug" style="color: var(--text-secondary);">
+				{#if isIos}
+					Tap Share, then Add to Home Screen for instant fullscreen access.
+				{:else}
+					Install from your browser menu to open fullscreen anytime.
+				{/if}
+			</p>
 		</div>
 		<button
 			type="button"
 			onclick={dismiss}
-			class="shrink-0 rounded-lg border border-zinc-800 px-2.5 py-1.5 text-zinc-400 hover:border-zinc-700 hover:text-zinc-100 cursor-pointer"
-			aria-label="Dismiss install guide"
+			class="p-1 cursor-pointer"
+			style="color: var(--text-tertiary);"
+			aria-label="Dismiss tip"
 		>
-			Dismiss
+			<Icon name="close" size={16} />
 		</button>
 	</aside>
 {/if}

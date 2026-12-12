@@ -16,7 +16,7 @@ const config = {
 			register: true
 		},
 		prerender: {
-			entries: ['*', '/a6w', '/7-minute-workout', '/100-pushups', '/hiit-timer']
+			entries: ['*', '/a6w', '/7-minute-workout', '/100-pushups', '/hiit-timer', '/settings']
 		}
 	}
 };

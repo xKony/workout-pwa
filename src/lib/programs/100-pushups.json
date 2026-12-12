@@ -1,11 +1,11 @@
 {
 	"id": "100-pushups",
 	"slug": "100-pushups",
-	"name": "100 Pushups Challenge",
+	"name": "100 Pushups",
 	"shortName": "100 Pushups",
-	"badge": "6-Week Progression",
-	"tagline": "18 progressive push-up workouts over 6 weeks with controlled tempo pacing and timed set rest.",
-	"description": "Build upper-body pushing endurance steadily over 18 structured sessions (3 days per week). Each rep is paced cleanly with a brief controlled bottom pause so form stays crisp as volume climbs.",
+	"badge": "6 weeks",
+	"tagline": "18 progressive push-up sessions.",
+	"description": "Build up to 100 push-ups across 18 guided sessions, three days a week.",
 	"mode": "rep-hold",
 	"timing": {
 		"countdownSec": 5,
@@ -19,7 +19,7 @@
 		{
 			"id": "pu-1",
 			"name": "Standard Push-ups",
-			"cue": "Hands slightly wider than shoulders, core braced, full range of motion.",
+			"cue": "Hands slightly wider than shoulders, body straight, steady controlled reps.",
 			"svg": "pushup"
 		}
 	],
@@ -44,14 +44,9 @@
 		{ "day": 18, "sets": 2, "reps": 60 }
 	],
 	"seo": {
-		"title": "100 Pushups Challenge — Free 6-Week Tracker & Tempo Pacer",
-		"description": "Progressive 18-day 100 Pushups training plan with offline streak tracking, audio rep pacing, and timed set rest.",
-		"keywords": ["100 pushups challenge", "pushup progression", "pushup workout pwa", "bodyweight strength"]
+		"title": "100 Pushups — 6-Week Plan",
+		"description": "Guided 18-day push-up plan with rep pacing and timed rest.",
+		"keywords": ["100 pushups", "pushup challenge", "pushup plan"]
 	},
-	"faq": [
-		{
-			"q": "How many days per week should I train?",
-			"a": "Train 3 non-consecutive days per week (e.g., Mon / Wed / Fri) so your chest, shoulders, and triceps recover between sessions."
-		}
-	]
+	"faq": []
 }

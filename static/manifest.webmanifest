@@ -1,14 +1,14 @@
 {
-	"name": "Workout PWA — Offline Bodyweight & A6W",
-	"short_name": "Workout PWA",
-	"description": "Zero-login, offline-first bodyweight & A6W workout player with audio pacing and Screen Wake Lock.",
+	"name": "Workouts",
+	"short_name": "Workouts",
+	"description": "Simple daily bodyweight workouts and timers.",
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
 	"orientation": "portrait",
-	"background_color": "#000000",
-	"theme_color": "#000000",
-	"categories": ["fitness", "health", "utilities"],
+	"background_color": "#ffffff",
+	"theme_color": "#ffffff",
+	"categories": ["fitness", "health"],
 	"icons": [
 		{
 			"src": "/icon.svg",

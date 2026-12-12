@@ -1,11 +1,11 @@
 {
 	"id": "a6w",
 	"slug": "a6w",
-	"name": "Aerobic Weider 6 (A6W)",
-	"shortName": "A6W — 42 Days",
-	"badge": "42-Day Core Program",
-	"tagline": "The complete 42-day A6W schedule with automatic set/rep progression and a 3-second hold audio pacer.",
-	"description": "Aerobic Weider 6 (A6W) is a classic 42-day bodyweight abdominal protocol built around six floor exercises performed in continuous circuits with a strict 3-second isometric hold at the peak of every rep.",
+	"name": "A6W",
+	"shortName": "A6W",
+	"badge": "42 days",
+	"tagline": "Six core moves with a 3-second hold.",
+	"description": "Six floor exercises done in sequence with a 3-second hold on every rep.",
 	"mode": "rep-hold",
 	"timing": {
 		"countdownSec": 5,
@@ -18,41 +18,41 @@
 	"exercises": [
 		{
 			"id": "a6w-ex1",
-			"name": "Exercise 1: Single Knee Raise Crunch",
-			"cue": "Lie flat, lift shoulder blades slightly off the floor, pull one knee to 90° and hold for 3 seconds. Alternate legs.",
+			"name": "Single Knee Raise",
+			"cue": "Lift your shoulders slightly off the mat and pull one knee to 90°. Hold 3 seconds, then switch.",
 			"svg": "a6w-ex1",
 			"bilateral": true
 		},
 		{
 			"id": "a6w-ex2",
-			"name": "Exercise 2: Double Knee Raise Crunch",
-			"cue": "Pull both knees simultaneously to 90° while keeping your upper back curled off the mat. Hold tension 3 seconds.",
+			"name": "Double Knee Raise",
+			"cue": "Pull both knees up to 90° while keeping your upper back curled off the floor. Hold 3 seconds.",
 			"svg": "a6w-ex2"
 		},
 		{
 			"id": "a6w-ex3",
-			"name": "Exercise 3: Single Knee Raise (Hands Behind Head)",
-			"cue": "Keep fingertips lightly behind your ears, lift one knee to 90° without pulling your neck, and hold 3 seconds.",
+			"name": "Hands Behind Head — Single",
+			"cue": "Rest fingertips lightly behind your ears, lift one knee to 90°, and hold 3 seconds without pulling your neck.",
 			"svg": "a6w-ex3",
 			"bilateral": true
 		},
 		{
 			"id": "a6w-ex4",
-			"name": "Exercise 4: Double Knee Raise (Hands Behind Head)",
-			"cue": "Bring both knees up together with hands behind your head, elbows wide, holding peak core contraction for 3 seconds.",
+			"name": "Hands Behind Head — Double",
+			"cue": "Keep elbows wide and bring both knees up together, holding tight at the top for 3 seconds.",
 			"svg": "a6w-ex4"
 		},
 		{
 			"id": "a6w-ex5",
-			"name": "Exercise 5: Alternating Bicycle Hold",
-			"cue": "Keep shoulders lifted and alternate knees in a controlled bicycle motion, pausing 3 seconds at peak contraction.",
+			"name": "Alternating Bicycle Hold",
+			"cue": "Keep shoulders lifted and alternate legs in a slow bicycle motion, pausing 3 seconds each rep.",
 			"svg": "a6w-ex5",
 			"bilateral": true
 		},
 		{
 			"id": "a6w-ex6",
-			"name": "Exercise 6: Straight-Leg Hover Crunch",
-			"cue": "Lift both straight legs together roughly 30° off the floor while crunching your torso up. Hold 3 seconds.",
+			"name": "Straight-Leg Hover",
+			"cue": "Lift both straight legs slightly off the floor while lifting your chest. Hold steady for 3 seconds.",
 			"svg": "a6w-ex6"
 		}
 	],
@@ -101,18 +101,9 @@
 		{ "day": 42, "sets": 3, "reps": 24 }
 	],
 	"seo": {
-		"title": "A6W (Aerobic Weider 6) 42-Day Schedule & Free Audio Pacer",
-		"description": "Free offline Aerobic Weider 6 (A6W) workout timer and 42-day schedule with 3-second isometric hold audio pacing, streak tracker, and zero paywalls.",
-		"keywords": ["A6W", "Aerobic Weider 6", "42 day ab workout", "A6W schedule", "free A6W app iOS"]
+		"title": "A6W — 42-Day Core Workout",
+		"description": "Free 42-day Aerobic Weider 6 (A6W) schedule with a 3-second hold audio pacer and progress tracker.",
+		"keywords": ["A6W", "Aerobic Weider 6", "42 day ab workout", "A6W schedule"]
 	},
-	"faq": [
-		{
-			"q": "Why does A6W use a 3-second hold?",
-			"a": "Holding peak abdominal tension for 3 seconds prevents momentum cheating and increases time under tension on every rep. Use audio or voice pacing so you can keep your neck neutral."
-		},
-		{
-			"q": "Does this work offline without an account?",
-			"a": "Yes. Your 42-day streak is stored locally in IndexedDB and the app runs 100% offline once loaded."
-		}
-	]
+	"faq": []
 }
