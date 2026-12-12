@@ -84,7 +84,7 @@
 {#if hydrated && showOnboarding}
 	<OnboardingView programs={PROGRAMS} onComplete={completeOnboarding} onSkip={skipOnboarding} />
 {:else}
-	<div class="flex flex-1 flex-col justify-between">
+	<div class="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto">
 		<main class="flex-1 px-5 pb-6 safe-top space-y-6">
 			<!-- Clean Native iOS Large Header + Settings Button -->
 			<header class="flex items-center justify-between pt-2">

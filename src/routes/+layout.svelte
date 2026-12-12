@@ -16,11 +16,11 @@
 </script>
 
 <div
-	class="flex min-h-dvh w-full justify-center sm:py-4"
+	class="flex min-h-dvh w-full justify-center sm:h-dvh sm:overflow-hidden sm:py-4"
 	style="background-color: var(--bg-backdrop);"
 >
 	<div
-		class="app-shell flex min-h-dvh w-full max-w-[430px] flex-col sm:min-h-[calc(100dvh-2rem)] sm:rounded-[32px] overflow-x-clip"
+		class="app-shell flex h-dvh w-full max-w-[430px] flex-col overflow-hidden sm:h-[calc(100dvh-2rem)] sm:rounded-[32px]"
 	>
 		{@render children()}
 	</div>

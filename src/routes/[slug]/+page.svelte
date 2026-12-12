@@ -226,8 +226,8 @@
 	/>
 {/if}
 
-<div class="flex flex-1 flex-col justify-between">
-	<main class="flex-1 px-6 pb-5 safe-top flex flex-col">
+<div class="flex min-h-0 flex-1 flex-col justify-between">
+	<main class="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-5 safe-top">
 		<!-- Top Thin Progress Bar (Option B Signature) -->
 		<div class="pt-1 pb-4">
 			<div

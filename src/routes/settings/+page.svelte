@@ -139,10 +139,10 @@
 	<title>Settings — Workouts</title>
 </svelte:head>
 
-<div class="flex flex-1 flex-col">
+<div class="flex min-h-0 flex-1 flex-col">
 	<!-- Native iOS Back Navigation -->
 	<header
-		class="sticky top-0 z-20 flex items-center justify-between border-b px-4 pb-3 safe-top"
+		class="shrink-0 flex items-center justify-between border-b px-4 pb-3 safe-top"
 		style="background-color: var(--bg-app); border-color: var(--border);"
 	>
 		<a
@@ -159,7 +159,7 @@
 		<div class="w-20"></div>
 	</header>
 
-	<main class="flex-1 px-5 py-6 safe-bottom space-y-6">
+	<main class="min-h-0 flex-1 overflow-y-auto px-5 py-6 safe-bottom space-y-6">
 		<!-- Appearance with Sliding Native iOS Segmented Indicator -->
 		<section class="space-y-2.5">
 			<h2 class="px-1 text-[13px] font-semibold" style="color: var(--text-secondary);">

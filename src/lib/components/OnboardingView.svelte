@@ -36,7 +36,7 @@
 	});
 </script>
 
-<div class="flex flex-1 flex-col justify-between px-6 pb-6 safe-top safe-bottom">
+<div class="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto px-6 pb-6 safe-top safe-bottom">
 	<!-- Top Skip Row -->
 	<div class="space-y-6 pt-1">
 		<div class="flex items-center justify-between">
