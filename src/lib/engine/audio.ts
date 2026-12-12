@@ -44,21 +44,21 @@ function createBrowserSpeechBackend(): SpeechBackend | null {
 }
 
 /**
- * Zero-asset WebAudio tone synthesizer + reliable offline-friendly Web Speech pacer.
+ * Zero-asset WebAudio tone synthesizer + offline-friendly Web Speech pacer.
  *
- * Fixes the common Web Speech API cutoff bugs across iOS Safari, Chrome, and Edge:
- * 1. Prefers local OS voices (`localService === true`) to avoid 500–1000ms network TTS lag.
- * 2. Never calls `cancel()` when idle, and delays 30ms after a forced `cancel()` so the
- *    OS speech daemon doesn't swallow the newly queued utterance.
- * 3. Holds a strong reference to `activeUtterance` until `onend`/`onerror` so GC never
- *    abruptly truncates speech mid-sentence.
- * 4. Avoids interrupting an in-progress exercise announcement with a low-priority countdown tick.
+ * Avoids OS speech daemon drops across Windows Chrome/Edge and iOS Safari:
+ * 1. Never calls `cancel()` during normal rapid cues (`Lift`, `1`, `2`, `3`, `Lower`) —
+ *    calling `cancel()` before `speak()` triggers an async flush in Windows SAPI / WebKit
+ *    that randomly swallows the newly queued word.
+ * 2. Caps pending queue depth to 1 so speech never falls behind the timer.
+ * 3. Retains utterances in a GC-safe Set with a fallback timeout (never blocks scheduling).
+ * 4. Prefers local OS English voices (`localService === true`) for minimal latency.
  */
 export class AudioPacer {
 	private ctx: AudioContext | null = null;
 	private speech: SpeechBackend | null;
 	private preferredVoice: SpeechSynthesisVoice | null = null;
-	private activeUtterance: SpeechUtteranceLike | null = null;
+	private retainedUtterances = new Set<SpeechUtteranceLike>();
 	private pendingSpeakTimer: ReturnType<typeof setTimeout> | null = null;
 	private speechUnlocked = false;
 
@@ -80,7 +80,6 @@ export class AudioPacer {
 				void this.ctx.resume();
 			}
 
-			// Silent 1-sample buffer unlocks iOS Safari WebAudio synchronously inside user gesture
 			try {
 				const buffer = this.ctx.createBuffer(1, 1, 22050);
 				const source = this.ctx.createBufferSource();
@@ -95,7 +94,6 @@ export class AudioPacer {
 		if (unlockSpeech && this.speech && !this.speechUnlocked) {
 			this.speechUnlocked = true;
 			this.refreshVoice();
-			// Prime iOS Safari SpeechSynthesis inside the tap gesture without producing sound
 			try {
 				const prime = this.speech.createUtterance(' ');
 				prime.volume = 0;
@@ -142,31 +140,35 @@ export class AudioPacer {
 	}
 
 	/**
-	 * Speaks a cue cleanly without getting swallowed or abruptly cutting off announcements.
-	 * - `priority: 'low'` (e.g. countdown ticks 3, 2, 1): skips if another cue is still speaking.
-	 * - `priority: 'normal'` (e.g. Lift, 1, 2, 3, Lower): speaks immediately when idle, or waits briefly.
-	 * - `priority: 'high'` (e.g. Workout complete, Rest): cleanly interrupts any previous speech.
+	 * Speaks a cue without triggering the SAPI/WebKit `cancel() + speak()` drop bug.
+	 * - `low`: skips if anything is currently speaking or queued (e.g. prep ticks 3, 2, 1).
+	 * - `normal`: queues naturally without `cancel()`, skipping only if a cue is already pending.
+	 * - `high`: used for major transitions (`Workout complete`, `Rest`); only cancels if busy
+	 *   and waits 120ms for the OS daemon to flush before speaking.
 	 */
 	public speak(text: string, priority: 'low' | 'normal' | 'high' = 'normal'): void {
 		if (!this.speech) return;
 		const clean = text.trim();
 		if (!clean) return;
 
-		const isBusy = Boolean(this.activeUtterance) || this.speech.speaking || this.speech.pending;
+		const isSpeaking = this.speech.speaking;
+		const isPending = this.speech.pending;
 
-		if (priority === 'low' && isBusy) {
-			// Never chop off "Single Knee Raise" mid-sentence just to say "3"
+		if (priority === 'low' && (isSpeaking || isPending)) {
 			return;
 		}
 
-		this.clearPendingSpeak();
+		if (priority === 'normal' && isPending) {
+			// Prevent backlog without calling cancel()
+			return;
+		}
 
-		const dispatch = () => {
+		const enqueue = () => {
 			if (!this.speech) return;
 			try {
 				const utterance = this.speech.createUtterance(clean);
 				utterance.lang = 'en-US';
-				utterance.rate = clean.length <= 6 ? 1.12 : 1.04;
+				utterance.rate = clean.length <= 6 ? 1.2 : 1.06;
 				utterance.pitch = 1.0;
 				utterance.volume = 1.0;
 
@@ -175,45 +177,47 @@ export class AudioPacer {
 					utterance.voice = voice;
 				}
 
-				// Retain strong reference so browser GC cannot truncate speech mid-word
-				this.activeUtterance = utterance;
+				// Keep strong reference until done (with 4s safety cleanup so it never leaks)
+				this.retainedUtterances.add(utterance);
+				const release = () => {
+					this.retainedUtterances.delete(utterance);
+				};
+				const safetyTimer = setTimeout(release, 4000);
 				utterance.onend = () => {
-					if (this.activeUtterance === utterance) {
-						this.activeUtterance = null;
-					}
+					clearTimeout(safetyTimer);
+					release();
 				};
 				utterance.onerror = () => {
-					if (this.activeUtterance === utterance) {
-						this.activeUtterance = null;
-					}
+					clearTimeout(safetyTimer);
+					release();
 				};
 
 				this.speech.speak(utterance);
 			} catch {
-				this.activeUtterance = null;
+				// Speech synthesis unavailable
 			}
 		};
 
-		if (isBusy) {
+		if (priority === 'high' && (isSpeaking || isPending)) {
+			this.clearPendingSpeak();
 			try {
 				this.speech.cancel();
 			} catch {
 				// ignore
 			}
-			this.activeUtterance = null;
-			// Small settle delay prevents Chromium/Safari from cancelling the new utterance
+			this.retainedUtterances.clear();
 			this.pendingSpeakTimer = setTimeout(() => {
 				this.pendingSpeakTimer = null;
-				dispatch();
-			}, 35);
+				enqueue();
+			}, 120);
 		} else {
-			dispatch();
+			enqueue();
 		}
 	}
 
 	public stopSpeech(): void {
 		this.clearPendingSpeak();
-		this.activeUtterance = null;
+		this.retainedUtterances.clear();
 		if (!this.speech) return;
 		if (this.speech.speaking || this.speech.pending) {
 			try {
@@ -323,7 +327,6 @@ export class AudioPacer {
 		const voices = this.speech.getVoices();
 		if (voices.length === 0) return;
 
-		// Strongly prefer local OS English voices (zero network latency, works 100% offline)
 		const localEnUs = voices.find((v) => v.localService && v.lang.toLowerCase() === 'en-us');
 		const localEn = voices.find((v) => v.localService && v.lang.toLowerCase().startsWith('en'));
 		const anyEnUs = voices.find((v) => v.lang.toLowerCase() === 'en-us');

@@ -4,6 +4,7 @@ import type { EngineSnapshot } from './types';
 
 function createMockSpeech() {
 	let speaking = false;
+	let pending = false;
 	const spoken: string[] = [];
 	const utterances: SpeechUtteranceLike[] = [];
 	let cancelCount = 0;
@@ -13,16 +14,21 @@ function createMockSpeech() {
 			return speaking;
 		},
 		get pending() {
-			return false;
+			return pending;
 		},
 		speak(u) {
-			speaking = true;
+			if (speaking) {
+				pending = true;
+			} else {
+				speaking = true;
+			}
 			spoken.push(u.text);
 			utterances.push(u);
 		},
 		cancel() {
 			cancelCount++;
 			speaking = false;
+			pending = false;
 		},
 		getVoices() {
 			return [
@@ -45,7 +51,12 @@ function createMockSpeech() {
 	};
 
 	function finishCurrent() {
-		speaking = false;
+		if (pending) {
+			pending = false;
+			speaking = true;
+		} else {
+			speaking = false;
+		}
 		const last = utterances[utterances.length - 1];
 		last?.onend?.();
 	}
@@ -80,12 +91,22 @@ const dummySnapshot: EngineSnapshot = {
 };
 
 describe('AudioPacer speech reliability', () => {
-	it('selects local OS English voice and does not call cancel() when idle', () => {
+	it('selects local OS English voice and never calls cancel() during normal rapid rep cues', () => {
 		const mock = createMockSpeech();
 		const pacer = new AudioPacer(mock.backend);
 
-		pacer.speak('Lift');
-		expect(mock.spoken).toEqual(['Lift']);
+		// Simulate Lift still finishing its trailing silence when Hold "1" arrives
+		pacer.handleEvent({ type: 'PHASE_CHANGE', phase: 'REP_UP', snapshot: dummySnapshot }, 'voice');
+		pacer.handleEvent({ type: 'HOLD_TICK', count: 1, total: 3, snapshot: dummySnapshot }, 'voice');
+		mock.finishCurrent();
+		mock.finishCurrent();
+		pacer.handleEvent({ type: 'HOLD_TICK', count: 2, total: 3, snapshot: dummySnapshot }, 'voice');
+		mock.finishCurrent();
+		pacer.handleEvent({ type: 'HOLD_TICK', count: 3, total: 3, snapshot: dummySnapshot }, 'voice');
+		mock.finishCurrent();
+		pacer.handleEvent({ type: 'PHASE_CHANGE', phase: 'REP_DOWN', snapshot: dummySnapshot }, 'voice');
+
+		expect(mock.spoken).toEqual(['Lift', '1', '2', '3', 'Lower']);
 		expect(mock.getCancelCount()).toBe(0);
 		expect(mock.utterances[0].voice?.name).toBe('Samantha Local');
 	});
@@ -94,11 +115,9 @@ describe('AudioPacer speech reliability', () => {
 		const mock = createMockSpeech();
 		const pacer = new AudioPacer(mock.backend);
 
-		// Exercise announcement begins
 		pacer.handleEvent({ type: 'PHASE_CHANGE', phase: 'COUNTDOWN', snapshot: dummySnapshot }, 'voice');
 		expect(mock.spoken).toEqual(['Single Knee Raise']);
 
-		// Countdown tick "3" arrives while "Single Knee Raise" is still speaking -> skipped, not cut off!
 		pacer.handleEvent(
 			{ type: 'COUNTDOWN_TICK', remainingSec: 3, snapshot: dummySnapshot },
 			'voice'
@@ -106,7 +125,6 @@ describe('AudioPacer speech reliability', () => {
 		expect(mock.spoken).toEqual(['Single Knee Raise']);
 		expect(mock.getCancelCount()).toBe(0);
 
-		// Announcement finishes -> tick "2" speaks cleanly
 		mock.finishCurrent();
 		pacer.handleEvent(
 			{ type: 'COUNTDOWN_TICK', remainingSec: 2, snapshot: dummySnapshot },
@@ -115,7 +133,7 @@ describe('AudioPacer speech reliability', () => {
 		expect(mock.spoken).toEqual(['Single Knee Raise', '2']);
 	});
 
-	it('delays new utterance slightly after forced cancel on high-priority phase change', () => {
+	it('flushes with a 120ms settle delay on high-priority completion interrupt', () => {
 		vi.useFakeTimers();
 		const mock = createMockSpeech();
 		const pacer = new AudioPacer(mock.backend);
@@ -123,13 +141,11 @@ describe('AudioPacer speech reliability', () => {
 		pacer.speak('Rest. Next, Double Knee Raise', 'high');
 		expect(mock.spoken).toEqual(['Rest. Next, Double Knee Raise']);
 
-		// High priority completion interrupts while previous speech is still active
 		pacer.handleEvent({ type: 'PHASE_CHANGE', phase: 'SUMMARY', snapshot: dummySnapshot }, 'voice');
 		expect(mock.getCancelCount()).toBe(1);
-		// Not called synchronously on same tick as cancel()!
 		expect(mock.spoken).toEqual(['Rest. Next, Double Knee Raise']);
 
-		vi.advanceTimersByTime(40);
+		vi.advanceTimersByTime(130);
 		expect(mock.spoken).toEqual(['Rest. Next, Double Knee Raise', 'Workout complete.']);
 		vi.useRealTimers();
 	});
