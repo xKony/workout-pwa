@@ -1,0 +1,14 @@
+{
+	"name": "workout-pwa",
+	"compatibility_date": "2026-12-13",
+	"assets": {
+		"directory": "./build",
+		"not_found_handling": "404-page"
+	},
+	"observability": {
+		"enabled": true,
+		"traces": {
+			"enabled": true
+		}
+	}
+}
