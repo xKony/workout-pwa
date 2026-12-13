@@ -29,3 +29,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Generated design mocks & scratch state
+.impeccable/mocks/
+.impeccable/build/
